@@ -38,33 +38,10 @@ Phân quyền:
 
 ---
 
-## 2. Phân công và tiến độ
 
-Mỗi người làm trọn một mảng, từ code đến phần tài liệu hướng dẫn của mảng đó.
+## 2. Cài đặt lần đầu (làm 1 lần trên mỗi máy)
 
-| Thành viên | Mảng phụ trách | Việc chính | Tài liệu hướng dẫn | Báo cáo, slide |
-| --- | --- | --- | --- | --- |
-| TV1 – Phạm Gia Huy (trưởng nhóm) | Backend + MySQL, tích hợp | Model, migrate, đăng nhập token, phân quyền, API CRUD/điểm/thống kê/email, duyệt Pull Request | Phần 1–3 | Chương 1–2 |
-| TV2 | Giao diện khung, danh mục | `api_client.py`, đăng nhập, màn chính theo vai trò, CRUD 6 danh mục, tìm kiếm | Phần 4–5 | Chương 3 (CRUD) |
-| TV3 | Nhập điểm | Bảng nhập điểm trên Treeview, kiểm tra 0–10, tính điểm, nhập từ Excel, khóa điểm, lịch sử sửa | Phần 6 | Chương 3 (nhập điểm) |
-| TV4 | Thống kê, báo cáo, đóng gói | Biểu đồ matplotlib, xuất Excel và PDF, PyInstaller + Inno Setup | Phần 7–8 | Chương 4, ghép báo cáo và slide |
-
-Các mốc kiểm tra (bảo vệ dự kiến 30/12/2026):
-
-| Mốc | Hạn | Điều kiện đạt |
-| --- | --- | --- |
-| M1 Chốt API và CSDL | 18/12 | Repo chạy được trên máy cả 4 người; MySQL đã có bảng; danh sách API được cả nhóm đồng ý |
-| M2 CRUD chạy với API thật | 22/12 | Đăng nhập 3 vai trò; CRUD và tìm kiếm 6 danh mục lưu được vào MySQL |
-| M3 Đủ chức năng | 26/12 | Nhập điểm, khóa điểm, thống kê, xuất Excel/PDF, gửi email đều chạy; từ đây chỉ sửa lỗi |
-| M4 Nộp bản mềm | 29/12 | `setup.exe` cài được trên máy sạch; báo cáo, tài liệu và slide hoàn chỉnh |
-
-Kế hoạch chi tiết theo ngày nằm trong tài liệu kế hoạch nhóm (link gửi trong nhóm Zalo).
-
----
-
-## 3. Cài đặt lần đầu (làm 1 lần trên mỗi máy)
-
-### 3.1. Cài phần mềm cần có
+### 2.1. Cài phần mềm cần có
 
 | Phần mềm | Phiên bản | Tải ở đâu | Lưu ý khi cài |
 | --- | --- | --- | --- |
@@ -83,14 +60,14 @@ git --version
 mysql --version       # nếu báo không tìm thấy lệnh: xem mục 6, lỗi số 2
 ```
 
-### 3.2. Tải code về máy
+### 2.2. Tải code về máy
 
 ```bash
 git clone https://github.com/yuhcogn11/quan-ly-diem-sinh-vien.git
 cd quan-ly-diem-sinh-vien
 ```
 
-### 3.3. Tạo môi trường ảo và cài thư viện
+### 2.3. Tạo môi trường ảo và cài thư viện
 
 Windows (Command Prompt):
 
@@ -114,7 +91,7 @@ Kích hoạt thành công thì đầu dòng lệnh có chữ `(.venv)`. **Mỗi 
 
 Dùng PyCharm: File → Settings → Project → Python Interpreter → Add Interpreter → Existing → chọn `.venv\Scripts\python.exe`.
 
-### 3.4. Tạo cơ sở dữ liệu
+### 2.4. Tạo cơ sở dữ liệu
 
 Cách 1, dòng lệnh (gõ trong thư mục `quan-ly-diem-sinh-vien`):
 
@@ -128,7 +105,7 @@ Cách 2, MySQL Workbench hoặc phpMyAdmin: mở file `database.sql`, bấm ch�
 CREATE DATABASE IF NOT EXISTS qldiem CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-### 3.5. Khai báo mật khẩu MySQL của máy mình
+### 2.5. Khai báo mật khẩu MySQL của máy mình
 
 Copy file `.env.example` thành `.env` (cùng thư mục):
 
@@ -149,7 +126,7 @@ DB_PORT=3306
 
 File `.env` là riêng của từng máy và **không bao giờ đưa lên GitHub** (đã chặn sẵn trong `.gitignore`).
 
-### 3.6. Tạo bảng và tài khoản admin
+### 2.6. Tạo bảng và tài khoản admin
 
 ```bash
 cd backend
@@ -161,7 +138,7 @@ python manage.py createsuperuser
 
 ---
 
-## 4. Chạy ứng dụng hằng ngày
+## 3. Chạy ứng dụng hằng ngày
 
 Luôn theo thứ tự: **MySQL đang chạy → server Django → app Tkinter.**
 
@@ -199,7 +176,7 @@ Bấm "Kiểm tra kết nối server": thông báo "Kết nối server thành c�
 
 ---
 
-## 5. Làm việc nhóm với Git
+## 4. Làm việc nhóm với Git
 
 Lần đầu trên mỗi máy, khai báo tên và email (dùng đúng email tài khoản GitHub):
 
@@ -247,7 +224,7 @@ Quy tắc:
 
 ---
 
-## 6. Lỗi thường gặp và cách sửa
+## 5. Lỗi thường gặp và cách sửa
 
 | # | Lỗi hiện ra | Nguyên nhân | Cách sửa |
 | --- | --- | --- | --- |
@@ -272,7 +249,7 @@ Gặp lỗi khác: chụp màn hình toàn bộ thông báo lỗi gửi vào nh�
 
 ---
 
-## 7. Cấu trúc thư mục
+## 6. Cấu trúc thư mục
 
 ```
 quan-ly-diem-sinh-vien/
@@ -294,7 +271,7 @@ quan-ly-diem-sinh-vien/
 
 ---
 
-## 8. Danh sách API
+## 7. Danh sách API
 
 | Phương thức | Đường dẫn | Vai trò | Việc làm | Trạng thái |
 | --- | --- | --- | --- | --- |
