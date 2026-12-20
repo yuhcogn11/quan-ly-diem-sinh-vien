@@ -1,10 +1,10 @@
-"""Moi man hinh Tkinter goi API qua module nay, khong goi requests truc tiep."""
-import requests
 
+import requests
 import config
 
 
 class ApiError(Exception):
+    """Lỗi phát sinh khi gọi API."""
     pass
 
 
@@ -12,26 +12,88 @@ class ApiClient:
     def __init__(self):
         self.token = None
         self.role = None
+        self.username = None
 
     def _headers(self):
-        return {"Authorization": f"Token {self.token}"} if self.token else {}
+        headers = {"Content-Type": "application/json"}
+
+        if self.token:
+            headers["Authorization"] = f"Token {self.token}"
+
+        return headers
 
     def _request(self, method, path, **kwargs):
-        url = f"{config.API_BASE_URL}{path}"
+        url = f"{config.API_BASE_URL.rstrip('/')}/{path.lstrip('/')}"
+
         try:
-            resp = requests.request(method, url, headers=self._headers(), timeout=10, **kwargs)
+            response = requests.request(
+                method=method,
+                url=url,
+                headers=self._headers(),
+                timeout=10,
+                **kwargs
+            )
         except requests.ConnectionError:
-            raise ApiError("Không kết nối được server. Hãy chạy start_server.bat trước.")
-        if resp.status_code == 401:
-            raise ApiError("Phiên đăng nhập đã hết, hãy đăng nhập lại.")
-        if resp.status_code == 403:
-            raise ApiError("Bạn không có quyền thực hiện thao tác này.")
-        if resp.status_code >= 400:
-            raise ApiError(f"Lỗi {resp.status_code}: {resp.text[:200]}")
-        return resp.json() if resp.content else None
+            raise ApiError("Không kết nối được máy chủ API.")
+        except requests.Timeout:
+            raise ApiError("Máy chủ phản hồi quá lâu.")
+        except requests.RequestException as error:
+            raise ApiError(f"Lỗi kết nối: {error}")
+
+        if response.status_code == 401:
+            self.logout()
+            raise ApiError("Phiên đăng nhập không hợp lệ hoặc đã hết hạn.")
+
+        if response.status_code == 403:
+            raise ApiError("Bạn không có quyền thực hiện chức năng này.")
+
+        if response.status_code >= 400:
+            try:
+                message = response.json()
+            except ValueError:
+                message = response.text[:300]
+
+            raise ApiError(
+                f"Lỗi API {response.status_code}: {message}"
+            )
+
+        if not response.content:
+            return None
+
+        try:
+            return response.json()
+        except ValueError:
+            raise ApiError("Dữ liệu trả về từ server không hợp lệ.")
 
     def get(self, path, **params):
         return self._request("GET", path, params=params)
+
+    def get_all(self, path, **params):
+        """Lấy toàn bộ bản ghi của API có phân trang DRF."""
+        first = self.get(path, **params)
+        if isinstance(first, list):
+            return first
+        if not isinstance(first, dict):
+            return []
+        results = first.get("results")
+        if not isinstance(results, list):
+            data = first.get("data")
+            return data if isinstance(data, list) else ([first] if first else [])
+        records = list(results)
+        if not first.get("next"):
+            return records
+        page = int(params.get("page", 1) or 1) + 1
+        while True:
+            page_data = self.get(path, **{**params, "page": page})
+            if not isinstance(page_data, dict):
+                break
+            batch = page_data.get("results", [])
+            if isinstance(batch, list):
+                records.extend(batch)
+            if not page_data.get("next") or not batch:
+                break
+            page += 1
+        return records
 
     def post(self, path, data):
         return self._request("POST", path, json=data)
@@ -39,22 +101,128 @@ class ApiClient:
     def put(self, path, data):
         return self._request("PUT", path, json=data)
 
+    def patch(self, path, data):
+        return self._request("PATCH", path, json=data)
+
     def delete(self, path):
         return self._request("DELETE", path)
 
+    def _get_role(self, data):
+        """Lấy vai trò từ dữ liệu đăng nhập."""
+
+        if not isinstance(data, dict):
+            return None
+
+        role = data.get("role") or data.get("vai_tro")
+
+        # Kiểm tra thông tin user.
+        user = data.get("user")
+        if not role and isinstance(user, dict):
+            role = user.get("role") or user.get("vai_tro")
+
+        # Kiểm tra profile.
+        profile = data.get("profile")
+        if not role and isinstance(profile, dict):
+            role = profile.get("role") or profile.get("vai_tro")
+
+        # Vai trò có thể được trả về dưới dạng object.
+        if isinstance(role, dict):
+            role = (
+                role.get("name")
+                or role.get("code")
+                or role.get("ma_vai_tro")
+            )
+
+        if not isinstance(role, str):
+            return None
+
+        role = role.strip().lower()
+
+        aliases = {
+            "admin": "admin",
+            "administrator": "admin",
+            "quản trị viên": "admin",
+            "quan_tri_vien": "admin",
+
+            "giangvien": "giang_vien",
+            "giảng viên": "giang_vien",
+            "giang_vien": "giang_vien",
+
+            "sinhvien": "sinh_vien",
+            "sinh viên": "sinh_vien",
+            "sinh_vien": "sinh_vien"
+        }
+
+        return aliases.get(role, role)
+
     def login(self, username, password):
+        username = username.strip()
+
+        if not username or not password:
+            raise ApiError(
+                "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu."
+            )
+
+        # Chỉ sử dụng dữ liệu giả khi chủ động bật trong config.
         if config.USE_FAKE_DATA:
-            self.token, self.role = "fake-token", "admin"
-            return self.role
-        try:
-            data = self.post("/login/", {"username": username, "password": password})
-        except ApiError as e:
-            if "Lỗi 400" in str(e):
-                raise ApiError("Sai tên đăng nhập hoặc mật khẩu.")
-            raise
-        self.token = data["token"]
-        self.role = data.get("role")
-        return self.role
+            self.token = "fake-token"
+            self.username = username
+            self.role = "admin"
+
+            return {
+                "token": self.token,
+                "username": self.username,
+                "role": self.role
+            }
+
+        # Gọi API đăng nhập.
+        data = self.post(
+            "/login/",
+            {
+                "username": username,
+                "password": password
+            }
+        )
+
+        if not isinstance(data, dict):
+            raise ApiError("Dữ liệu đăng nhập từ server không hợp lệ.")
+
+        token = data.get("token")
+
+        if not token:
+            raise ApiError("Server không trả về token hợp lệ.")
+
+        role = self._get_role(data)
+
+        if not role:
+            raise ApiError(
+                "Đăng nhập chưa hoàn tất: Server chưa trả về vai trò. "
+                "Cần bổ sung role trong API đăng nhập của Backend."
+            )
+
+        # Chỉ lưu thông tin sau khi xác thực đầy đủ.
+        self.token = token
+        self.username = username
+        self.role = role
+
+        return {
+            "token": self.token,
+            "username": self.username,
+            "role": self.role
+        }
+
+    def logout(self):
+        self.token = None
+        self.role = None
+        self.username = None
+
+    def check_connection(self):
+        result = self.get("/ping/")
+
+        return (
+            isinstance(result, dict)
+            and result.get("status") == "ok"
+        )
 
 
 api = ApiClient()
