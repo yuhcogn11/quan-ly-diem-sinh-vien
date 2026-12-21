@@ -305,8 +305,21 @@ class LoginView(tk.Frame):
             )
             return
 
-        messagebox.showinfo(
-            "Chưa thể đổi mật khẩu",
-            "Giao diện đã có, nhưng Backend chưa cung cấp "
-            "API đổi mật khẩu để cập nhật vào cơ sở dữ liệu."
-        )
+        try:
+            result = api.change_password(
+                username=username,
+                old_password=old_password,
+                new_password=new_password,
+                confirm_password=confirm_password,
+            )
+            detail = (
+                result.get("detail")
+                if isinstance(result, dict) and result.get("detail")
+                else "Đổi mật khẩu thành công. Vui lòng đăng nhập lại."
+            )
+            messagebox.showinfo("Thành công", detail)
+            self.show_login_page()
+        except ApiError as error:
+            messagebox.showerror("Đổi mật khẩu thất bại", str(error))
+        except Exception as error:
+            messagebox.showerror("Lỗi", str(error))

@@ -13,6 +13,7 @@ class ApiClient:
         self.token = None
         self.role = None
         self.username = None
+        self.user_id = None
 
     def _headers(self):
         headers = {"Content-Type": "application/json"}
@@ -202,19 +203,47 @@ class ApiClient:
 
         # Chỉ lưu thông tin sau khi xác thực đầy đủ.
         self.token = token
-        self.username = username
+        self.username = data.get("username") or username
         self.role = role
+        self.user_id = data.get("user_id")
 
         return {
             "token": self.token,
+            "user_id": self.user_id,
             "username": self.username,
-            "role": self.role
+            "role": self.role,
+            "ho_ten": data.get("ho_ten"),
+            "ma_gv": data.get("ma_gv"),
+            "ma_sv": data.get("ma_sv"),
         }
 
+    def change_password(self, username, old_password, new_password, confirm_password):
+        return self.post(
+            "/doi-mat-khau/",
+            {
+                "username": username.strip(),
+                "old_password": old_password,
+                "new_password": new_password,
+                "confirm_password": confirm_password,
+            },
+        )
+
     def logout(self):
+        old_token = self.token
         self.token = None
         self.role = None
         self.username = None
+        self.user_id = None
+        if old_token and not config.USE_FAKE_DATA:
+            try:
+                url = f"{config.API_BASE_URL.rstrip('/')}/logout/"
+                requests.post(
+                    url,
+                    headers={"Authorization": f"Token {old_token}"},
+                    timeout=3,
+                )
+            except requests.RequestException:
+                pass
 
     def check_connection(self):
         result = self.get("/ping/")
