@@ -11,11 +11,15 @@ from views.lop_hoc_phan_view import CourseSectionView
 from views.phan_cong_giang_vien_view import LecturerAssignmentView
 from views.my_course_sections_view import MyCourseSectionsView
 from views.account_management_view import AccountManagementView
+from views.grade_entry_view import GradeEntryView
+from views.grade_history_view import GradeHistoryView
+from views.student_grades_view import StudentGradesView
 
 
 class HomeView(tk.Frame):
     def __init__(self, master, role, on_logout):
         super().__init__(master, bg="#F3F6FC")
+        self.user_info = role if isinstance(role, dict) else {}
         self.role = self.normalize_role(role)
         self.on_logout = on_logout
         self.pack(fill="both", expand=True)
@@ -68,9 +72,13 @@ class HomeView(tk.Frame):
             "giang_vien": "Giảng viên",
             "sinh_vien": "Sinh viên",
         }
+        ho_ten = self.user_info.get("ho_ten") or self.user_info.get("username") or ""
+        role_display = role_names.get(self.role, "Chưa xác định")
+        if ho_ten:
+            role_display = f"{ho_ten} ({role_display})"
         tk.Label(
             topbar,
-            text=f"Vai trò: {role_names.get(self.role, 'Chưa xác định')}",
+            text=f"Vai trò: {role_display}",
             font=("Segoe UI", 10),
             bg="#1769AA",
             fg="white",
@@ -92,14 +100,23 @@ class HomeView(tk.Frame):
                 ("Lớp học phần", self.show_course_section),
                 ("Phân công giảng viên", self.show_lecturer_assignment),
                 ("Quản lý tài khoản", self.show_account_management),
+                ("Nhập điểm", self.show_grade_entry),
+                ("Lịch sử điểm", self.show_grade_history),
+                ("Tra cứu điểm SV", self.show_student_grades),
             ]
         elif self.role == "giang_vien":
             items = [
                 ("Trang chủ", self.show_home),
                 ("Lớp học phần được phân công", self.show_my_course_sections),
+                ("Nhập điểm", self.show_grade_entry),
+                ("Lịch sử điểm", self.show_grade_history),
+                ("Tra cứu điểm SV", self.show_student_grades),
             ]
         else:
-            items = [("Trang chủ", self.show_home)]
+            items = [
+                ("Trang chủ", self.show_home),
+                ("Xem điểm cá nhân", self.show_student_grades),
+            ]
 
         for label, command in items:
             tk.Button(
@@ -112,7 +129,7 @@ class HomeView(tk.Frame):
                 relief="flat",
                 cursor="hand2",
                 command=command,
-            ).pack(side="left", padx=4, pady=5)
+            ).pack(side="left", padx=2, pady=5)
 
         tk.Button(
             menu,
@@ -145,9 +162,14 @@ class HomeView(tk.Frame):
 
         welcome = "Chào mừng bạn đến với hệ thống quản lý điểm thi sinh viên."
         if self.role == "giang_vien":
-            welcome += "\nChọn “Lớp học phần được phân công” để xem các lớp bạn phụ trách."
+            welcome += (
+                "\nChọn “Lớp học phần được phân công” hoặc “Nhập điểm” "
+                "để nhập điểm trực tiếp và nhập từ Excel cho các lớp bạn phụ trách."
+            )
         elif self.role == "admin":
-            welcome += "\nQuản trị viên có thể quản lý danh mục và phân công giảng viên."
+            welcome += "\nQuản trị viên có thể quản lý danh mục, phân công giảng viên, nhập điểm và khóa điểm."
+        elif self.role == "sinh_vien":
+            welcome += "\nChọn “Xem điểm cá nhân” để theo dõi bảng điểm từng môn và GPA tích lũy."
         tk.Label(
             self.content,
             text=welcome,
@@ -198,7 +220,44 @@ class HomeView(tk.Frame):
             )
             return
         self.clear_content()
-        MyCourseSectionsView(self.content).pack(fill="both", expand=True)
+        MyCourseSectionsView(
+            self.content,
+            on_open_grade_entry=self.show_grade_entry,
+        ).pack(fill="both", expand=True)
+
+    def show_grade_entry(self, ma_hp=None):
+        if self.role not in ("admin", "giang_vien"):
+            messagebox.showwarning(
+                "Không có quyền truy cập",
+                "Chỉ quản trị viên và giảng viên mới được phép nhập điểm."
+            )
+            return
+        self.clear_content()
+        GradeEntryView(
+            self.content,
+            role=self.role,
+            initial_ma_hp=ma_hp,
+        ).pack(fill="both", expand=True)
+
+    def show_grade_history(self):
+        if self.role not in ("admin", "giang_vien"):
+            messagebox.showwarning(
+                "Không có quyền truy cập",
+                "Chỉ quản trị viên và giảng viên mới được phép xem lịch sử sửa điểm."
+            )
+            return
+        self.clear_content()
+        GradeHistoryView(self.content).pack(fill="both", expand=True)
+
+    def show_student_grades(self):
+        if self.role not in ("admin", "giang_vien", "sinh_vien"):
+            messagebox.showwarning(
+                "Không có quyền truy cập",
+                "Tài khoản chưa được phân quyền xem điểm."
+            )
+            return
+        self.clear_content()
+        StudentGradesView(self.content, role=self.role).pack(fill="both", expand=True)
 
     def logout(self):
         if messagebox.askyesno("Xác nhận", "Bạn có muốn đăng xuất không?"):

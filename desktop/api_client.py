@@ -14,6 +14,9 @@ class ApiClient:
         self.role = None
         self.username = None
         self.user_id = None
+        self.ho_ten = None
+        self.ma_gv = None
+        self.ma_sv = None
 
     def _headers(self):
         headers = {"Content-Type": "application/json"}
@@ -46,11 +49,18 @@ class ApiClient:
             raise ApiError("Phiên đăng nhập không hợp lệ hoặc đã hết hạn.")
 
         if response.status_code == 403:
-            raise ApiError("Bạn không có quyền thực hiện chức năng này.")
+            try:
+                body = response.json()
+                detail = body.get("detail") if isinstance(body, dict) else None
+            except ValueError:
+                detail = None
+            raise ApiError(detail or "Bạn không có quyền thực hiện chức năng này.")
 
         if response.status_code >= 400:
             try:
                 message = response.json()
+                if isinstance(message, dict) and "detail" in message:
+                    message = message["detail"]
             except ValueError:
                 message = response.text[:300]
 
@@ -206,15 +216,18 @@ class ApiClient:
         self.username = data.get("username") or username
         self.role = role
         self.user_id = data.get("user_id")
+        self.ho_ten = data.get("ho_ten")
+        self.ma_gv = data.get("ma_gv")
+        self.ma_sv = data.get("ma_sv")
 
         return {
             "token": self.token,
             "user_id": self.user_id,
             "username": self.username,
             "role": self.role,
-            "ho_ten": data.get("ho_ten"),
-            "ma_gv": data.get("ma_gv"),
-            "ma_sv": data.get("ma_sv"),
+            "ho_ten": self.ho_ten,
+            "ma_gv": self.ma_gv,
+            "ma_sv": self.ma_sv,
         }
 
     def change_password(self, username, old_password, new_password, confirm_password):
@@ -234,6 +247,9 @@ class ApiClient:
         self.role = None
         self.username = None
         self.user_id = None
+        self.ho_ten = None
+        self.ma_gv = None
+        self.ma_sv = None
         if old_token and not config.USE_FAKE_DATA:
             try:
                 url = f"{config.API_BASE_URL.rstrip('/')}/logout/"
