@@ -7,13 +7,12 @@ Bài tập lớn môn Lập trình phát triển ứng dụng Python (Đề tài
 **Mục lục**
 
 1. [Kiến trúc](#1-kiến-trúc)
-2. [Phân công và tiến độ](#2-phân-công-và-tiến-độ)
-3. [Cài đặt lần đầu (làm 1 lần trên mỗi máy)](#3-cài-đặt-lần-đầu-làm-1-lần-trên-mỗi-máy)
-4. [Chạy ứng dụng hằng ngày](#4-chạy-ứng-dụng-hằng-ngày)
-5. [Làm việc nhóm với Git](#5-làm-việc-nhóm-với-git)
-6. [Lỗi thường gặp và cách sửa](#6-lỗi-thường-gặp-và-cách-sửa)
-7. [Cấu trúc thư mục](#7-cấu-trúc-thư-mục)
-8. [Danh sách API](#8-danh-sách-api)
+2. [Cài đặt lần đầu (làm 1 lần trên mỗi máy)](#3-cài-đặt-lần-đầu-làm-1-lần-trên-mỗi-máy)
+3. [Chạy ứng dụng hằng ngày](#4-chạy-ứng-dụng-hằng-ngày)
+4. [Làm việc nhóm với Git](#5-làm-việc-nhóm-với-git)
+5. [Lỗi thường gặp và cách sửa](#6-lỗi-thường-gặp-và-cách-sửa)
+6. [Cấu trúc thư mục](#7-cấu-trúc-thư-mục)
+7. [Danh sách API](#8-danh-sách-api)
 
 ---
 
