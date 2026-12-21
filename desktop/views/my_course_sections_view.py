@@ -7,8 +7,9 @@ from api_client import api, ApiError
 class MyCourseSectionsView(tk.Frame):
     """Màn hình chỉ đọc các lớp học phần được phân công cho giảng viên đang đăng nhập."""
 
-    def __init__(self, master):
+    def __init__(self, master, on_open_grade_entry=None):
         super().__init__(master, bg="#F3F6FC")
+        self.on_open_grade_entry = on_open_grade_entry
         self.create_widgets()
         self.load_data()
 
@@ -34,6 +35,18 @@ class MyCourseSectionsView(tk.Frame):
             cursor="hand2",
             command=self.load_data,
         ).pack(side="right", ipadx=12, ipady=5)
+
+        if self.on_open_grade_entry is not None:
+            tk.Button(
+                header,
+                text="Nhập điểm lớp đã chọn",
+                font=("Segoe UI", 9, "bold"),
+                bg="#137333",
+                fg="white",
+                relief="flat",
+                cursor="hand2",
+                command=self.open_selected_section_grades,
+            ).pack(side="right", padx=(0, 8), ipadx=12, ipady=5)
 
         tk.Label(
             self,
@@ -70,6 +83,19 @@ class MyCourseSectionsView(tk.Frame):
         x_scroll.grid(row=1, column=0, sticky="ew")
         table_frame.rowconfigure(0, weight=1)
         table_frame.columnconfigure(0, weight=1)
+        if self.on_open_grade_entry is not None:
+            self.tree.bind("<Double-1>", lambda _e: self.open_selected_section_grades())
+
+    def open_selected_section_grades(self):
+        if self.on_open_grade_entry is None:
+            return
+        selected = self.tree.selection()
+        if not selected:
+            messagebox.showwarning("Thông báo", "Vui lòng chọn một lớp học phần trong danh sách.")
+            return
+        values = self.tree.item(selected[0], "values")
+        if values:
+            self.on_open_grade_entry(values[0])
 
     def load_data(self):
         for item in self.tree.get_children():
