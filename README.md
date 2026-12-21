@@ -7,12 +7,13 @@ Bài tập lớn môn Lập trình phát triển ứng dụng Python (Đề tài
 **Mục lục**
 
 1. [Kiến trúc](#1-kiến-trúc)
-2. [Cài đặt lần đầu (làm 1 lần trên mỗi máy)](#3-cài-đặt-lần-đầu-làm-1-lần-trên-mỗi-máy)
-3. [Chạy ứng dụng hằng ngày](#4-chạy-ứng-dụng-hằng-ngày)
-4. [Làm việc nhóm với Git](#5-làm-việc-nhóm-với-git)
-5. [Lỗi thường gặp và cách sửa](#6-lỗi-thường-gặp-và-cách-sửa)
-6. [Cấu trúc thư mục](#7-cấu-trúc-thư-mục)
-7. [Danh sách API](#8-danh-sách-api)
+2. [Phân công và tiến độ](#2-phân-công-và-tiến-độ)
+3. [Cài đặt lần đầu (làm 1 lần trên mỗi máy)](#3-cài-đặt-lần-đầu-làm-1-lần-trên-mỗi-máy)
+4. [Chạy ứng dụng hằng ngày](#4-chạy-ứng-dụng-hằng-ngày)
+5. [Làm việc nhóm với Git](#5-làm-việc-nhóm-với-git)
+6. [Lỗi thường gặp và cách sửa](#6-lỗi-thường-gặp-và-cách-sửa)
+7. [Cấu trúc thư mục](#7-cấu-trúc-thư-mục)
+8. [Danh sách API](#8-danh-sách-api)
 
 ---
 
@@ -125,15 +126,24 @@ DB_PORT=3306
 
 File `.env` là riêng của từng máy và **không bao giờ đưa lên GitHub** (đã chặn sẵn trong `.gitignore`).
 
-### 2.6. Tạo bảng và tài khoản admin
+### 2.6. Tạo bảng và nạp dữ liệu mẫu
 
 ```bash
 cd backend
 python manage.py migrate
-python manage.py createsuperuser
+python manage.py seed_data
 ```
 
-`migrate` in ra một loạt dòng `Applying ... OK` là thành công. `createsuperuser` hỏi tên đăng nhập, email (có thể bỏ trống) và mật khẩu; khi gõ mật khẩu màn hình không hiện ký tự, đó là bình thường.
+`migrate` in ra các dòng `Applying ... OK` là thành công. Lệnh `seed_data` hoàn toàn an toàn với dữ liệu đã có sẵn trên máy (không ghi đè, tự động đồng bộ liên kết tài khoản và đăng ký lớp học phần), đồng thời tạo sẵn bộ dữ liệu mẫu và tài khoản 3 vai trò để chạy thử ngay:
+
+| Vai trò | Tên đăng nhập | Mật khẩu | Ghi chú |
+| --- | --- | --- | --- |
+| Admin | `admin` | `Admin@123` | Toàn quyền hệ thống + trang `/admin/` |
+| Giảng viên A | `gv01` | `Giangvien@123` | Phụ trách `LHP_PY01`, `LHP_DB01` |
+| Giảng viên B | `gv02` | `Giangvien@123` | Phụ trách `LHP_CTDL01` (dùng kiểm tra chặn 403 chéo lớp) |
+| Sinh viên | `sv01` | `Sinhvien@123` | Sinh viên `SV001` lớp `TT35A` |
+
+Nếu muốn tự tạo thêm tài khoản quản trị riêng bằng dòng lệnh: `python manage.py createsuperuser`.
 
 ---
 
@@ -274,16 +284,20 @@ quan-ly-diem-sinh-vien/
 
 | Phương thức | Đường dẫn | Vai trò | Việc làm | Trạng thái |
 | --- | --- | --- | --- | --- |
-| GET | `/api/ping/` | Không cần đăng nhập | Kiểm tra server | Đã có |
-| POST | `/api/login/` | Tất cả | Trả về token (sau thêm vai trò) | Đã có |
-| GET, POST | `/api/sinhvien/` | Admin (Giảng viên chỉ GET) | Danh sách có lọc, tìm kiếm; thêm mới | Chưa |
-| GET, PUT, DELETE | `/api/sinhvien/<id>/` | Admin | Xem, sửa, xóa | Chưa |
-| Giống sinh viên | `/api/khoa/`, `/api/lop/`, `/api/giangvien/`, `/api/monhoc/`, `/api/hocky/`, `/api/lophocphan/` | Như trên | CRUD danh mục | Chưa |
-| GET, PUT | `/api/lophocphan/<id>/diem/` | Admin, GV phụ trách | Lấy và lưu bảng điểm | Chưa |
-| POST | `/api/lophocphan/<id>/khoa-diem/` | Admin | Khóa điểm | Chưa |
-| GET | `/api/thongke/?lophocphan=<id>` | Admin, GV phụ trách | Số liệu thống kê | Chưa |
-| POST | `/api/lophocphan/<id>/gui-email/` | Admin, GV phụ trách | Gửi email báo điểm | Chưa |
-| GET | `/api/toi/diem/` | Sinh viên | Điểm của chính mình | Chưa |
+| GET | `/api/ping/` | Không cần đăng nhập | Kiểm tra kết nối server | Đã có |
+| POST | `/api/login/` | Tất cả | Đăng nhập, trả về `token`, `role`, `user_id`, `ma_gv`/`ma_sv` | Đã có |
+| POST | `/api/logout/` | Đã đăng nhập | Đăng xuất, thu hồi token hiện tại | Đã có |
+| POST | `/api/doi-mat-khau/` | Tất cả | Đổi mật khẩu (từ màn đăng nhập hoặc kèm token) | Đã có |
+| GET, POST, PATCH, DELETE | `/api/taikhoan/`, `/api/taikhoan/<id>/toggle-active/` | Admin | Quản lý và khóa/mở khóa tài khoản | Đã có |
+| GET, POST | `/api/sinhvien/` | Admin (Giảng viên chỉ GET) | Danh sách có lọc (`?search=`, `?ma_lop=`, `?ma_khoa=`, `?hocky=`); thêm mới | Đã có |
+| GET, PUT, PATCH, DELETE | `/api/sinhvien/<ma_sv>/` | Admin (Giảng viên chỉ GET) | Xem, sửa, xóa một sinh viên | Đã có |
+| Giống sinh viên | `/api/khoa/`, `/api/lop/`, `/api/giangvien/`, `/api/monhoc/`, `/api/hocky/`, `/api/lophocphan/`, `/api/phan-cong-giang-vien/`, `/api/dangky/` | Admin (Giảng viên chỉ GET theo phân công) | CRUD và tìm kiếm/lọc các danh mục | Đã có |
+| GET, PUT | `/api/lophocphan/<ma_hp>/diem/` | Admin, GV phụ trách | Lấy và lưu bảng điểm cả lớp (tự tính điểm TK, điểm chữ, ghi lịch sử) | Đã có |
+| POST | `/api/lophocphan/<ma_hp>/khoa-diem/` | Admin | Khóa điểm (hoặc mở khóa với `{"khoa_diem": false}`) | Đã có |
+| GET | `/api/lophocphan/<ma_hp>/lich-su-diem/` (hoặc `/api/lich-su-sua-diem/`) | Admin, GV phụ trách | Xem lịch sử nhập và chỉnh sửa điểm | Đã có |
+| GET | `/api/thongke/?lophocphan=<ma_hp>` | Admin, GV phụ trách | Điểm TB, cao, thấp, tỷ lệ qua môn, phổ điểm chữ & hệ 10 (lọc thêm `hocky`, `khoa`, `monhoc`) | Đã có |
+| POST | `/api/lophocphan/<ma_hp>/gui-email/` | Admin, GV phụ trách | Gửi email báo điểm qua Gmail SMTP (App Password) | Đã có |
+| GET | `/api/toi/diem/` | Sinh viên (Admin/GV truyền `?ma_sv=`) | Xem bảng điểm cá nhân và GPA tích lũy hệ 10, hệ 4 | Đã có |
 
 Đổi đường dẫn hoặc dữ liệu trả về của API sau ngày 18/12 phải báo cả nhóm.
 
