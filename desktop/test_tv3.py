@@ -22,6 +22,7 @@ from grade_utils import (  # noqa: E402
     parse_score,
     to_letter_grade,
 )
+from views.email_helper import prompt_and_send_grade_emails  # noqa: E402
 from views.grade_entry_view import GradeEntryView  # noqa: E402
 from views.grade_history_view import GradeHistoryDialog, GradeHistoryView  # noqa: E402
 from views.home_view import HomeView  # noqa: E402
@@ -274,6 +275,26 @@ class TV3TkinterSmokeTests(unittest.TestCase):
             sg = StudentGradesView(self.root, role="sinh_vien")
             self.assertEqual(len(sg.tree.get_children()), 1)
             sg.destroy()
+
+            # 5. Gửi email báo điểm qua email_helper + api.send_grade_emails
+            with patch("views.email_helper.messagebox.askyesno", return_value=True), patch(
+                "views.email_helper.messagebox.showinfo"
+            ) as mock_info, patch.object(
+                api,
+                "post",
+                return_value={
+                    "ma_hp": "LHP_DB01",
+                    "so_email_da_gui": 2,
+                    "so_bo_qua_chua_co_diem": 0,
+                    "so_bo_qua_thieu_email": 0,
+                    "loi_gui": [],
+                    "detail": "Đã gửi thành công 2 email báo điểm.",
+                },
+            ) as mock_post:
+                res = prompt_and_send_grade_emails(self.root, "LHP_DB01", section_name="MySQL")
+                self.assertEqual(res["so_email_da_gui"], 2)
+                mock_post.assert_called_once_with("/lophocphan/LHP_DB01/gui-email/", {}, timeout=60)
+                mock_info.assert_called_once()
 
 
 if __name__ == "__main__":

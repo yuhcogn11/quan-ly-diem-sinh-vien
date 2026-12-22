@@ -10,6 +10,7 @@ from grade_utils import (
     parse_grades_from_excel,
     parse_score,
 )
+from views.email_helper import prompt_and_send_grade_emails
 from views.grade_history_view import GradeHistoryDialog
 
 
@@ -170,6 +171,9 @@ class GradeEntryView(tk.Frame):
 
         self.btn_history = ttk.Button(action_bar, text="Lịch sử sửa điểm", command=self.open_history_dialog)
         self.btn_history.pack(side="left", padx=(0, 6), ipadx=8, ipady=3)
+
+        self.btn_email = ttk.Button(action_bar, text="Gửi email báo điểm", command=self.send_grade_emails)
+        self.btn_email.pack(side="left", padx=(0, 6), ipadx=8, ipady=3)
 
         self.btn_lock = ttk.Button(action_bar, text="Khóa điểm", command=self.toggle_lock_grades)
         if self.role == "admin":
@@ -455,7 +459,7 @@ class GradeEntryView(tk.Frame):
             self.info_label_1.config(text="Chưa có lớp học phần nào được chọn.")
             self.info_label_2.config(text="")
             self.lock_badge.config(text="Chưa chọn lớp", bg="#E6E6E6", fg="#333333")
-            for btn in (self.btn_save, self.btn_template, self.btn_import, self.btn_history, self.btn_lock):
+            for btn in (self.btn_save, self.btn_template, self.btn_import, self.btn_history, self.btn_email, self.btn_lock):
                 btn.configure(state="disabled")
             return
 
@@ -490,6 +494,7 @@ class GradeEntryView(tk.Frame):
             self.btn_import.configure(state="disabled")
             self.btn_template.configure(state="normal")
             self.btn_history.configure(state="normal")
+            self.btn_email.configure(state="normal")
             if self.role == "admin":
                 self.btn_lock.configure(state="normal", text="Mở khóa điểm")
         else:
@@ -498,6 +503,7 @@ class GradeEntryView(tk.Frame):
             self.btn_import.configure(state="normal")
             self.btn_template.configure(state="normal")
             self.btn_history.configure(state="normal")
+            self.btn_email.configure(state="normal")
             if self.role == "admin":
                 self.btn_lock.configure(state="normal", text="Khóa điểm")
 
@@ -920,6 +926,29 @@ class GradeEntryView(tk.Frame):
             messagebox.showinfo("Thành công", detail, parent=self)
         except ApiError as error:
             messagebox.showerror("Không thể thực hiện", str(error), parent=self)
+
+    def send_grade_emails(self):
+        if not self._destroy_editor(commit=True):
+            return
+        if not self.current_section:
+            return
+        if self.dirty_ids:
+            messagebox.showwarning(
+                "Cần lưu điểm trước",
+                "Bạn đang có điểm sửa chưa lưu. Hãy bấm 'Lưu bảng điểm' trước khi gửi email báo điểm.",
+                parent=self,
+            )
+            return
+        ma_hp = self.current_section.get("ma_hp", "")
+        ten_mon = self.current_section.get("ten_mon_hoc", "")
+        sel = self.tree.selection()
+        selected_sv = self._find_row_by_ma_sv(sel[0]) if sel else None
+        prompt_and_send_grade_emails(
+            self,
+            ma_hp=ma_hp,
+            section_name=ten_mon,
+            selected_student=selected_sv,
+        )
 
     def open_history_dialog(self):
         if not self.current_section:

@@ -28,13 +28,14 @@ class ApiClient:
 
     def _request(self, method, path, **kwargs):
         url = f"{config.API_BASE_URL.rstrip('/')}/{path.lstrip('/')}"
+        timeout = kwargs.pop("timeout", 10)
 
         try:
             response = requests.request(
                 method=method,
                 url=url,
                 headers=self._headers(),
-                timeout=10,
+                timeout=timeout,
                 **kwargs
             )
         except requests.ConnectionError:
@@ -106,8 +107,8 @@ class ApiClient:
             page += 1
         return records
 
-    def post(self, path, data):
-        return self._request("POST", path, json=data)
+    def post(self, path, data, **kwargs):
+        return self._request("POST", path, json=data, **kwargs)
 
     def put(self, path, data):
         return self._request("PUT", path, json=data)
@@ -260,6 +261,12 @@ class ApiClient:
                 )
             except requests.RequestException:
                 pass
+
+    def send_grade_emails(self, ma_hp, ma_sv_list=None):
+        payload = {}
+        if ma_sv_list:
+            payload["ma_sv_list"] = list(ma_sv_list)
+        return self.post(f"/lophocphan/{ma_hp}/gui-email/", payload, timeout=60)
 
     def check_connection(self):
         result = self.get("/ping/")

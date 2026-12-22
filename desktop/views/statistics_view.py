@@ -9,6 +9,7 @@ import chart_utils
 import report_utils
 from api_client import ApiError, api
 from grade_utils import format_score
+from views.email_helper import prompt_and_send_grade_emails
 from views.export_helper import save_and_open
 
 ALL_SEMESTERS = "Tất cả học kỳ"
@@ -94,6 +95,7 @@ class StatisticsView(tk.Frame):
             ("Xuất báo cáo PDF", self.export_report_pdf),
             ("Xuất thống kê Excel", self.export_stats_excel),
             ("Lưu biểu đồ PNG", self.save_chart_png),
+            ("Gửi email báo điểm", self.send_section_emails),
         ):
             ttk.Button(action_bar, text=text, command=command).pack(side="left", padx=(0, 6), ipadx=6, ipady=2)
 
@@ -410,3 +412,14 @@ class StatisticsView(tk.Frame):
         save_and_open(self, "png", f"BieuDo_{datetime.now():%Y%m%d_%H%M}",
                       lambda path: self.figure.savefig(path, dpi=200, facecolor="white"),
                       title="Lưu biểu đồ")
+
+    def send_section_emails(self):
+        ma_hp = self._selected_section_code()
+        if not ma_hp:
+            return
+        sec_name = ""
+        for sec in self.all_sections:
+            if sec.get("ma_hp") == ma_hp:
+                sec_name = sec.get("ten_mon_hoc", "")
+                break
+        prompt_and_send_grade_emails(self, ma_hp=ma_hp, section_name=sec_name)
