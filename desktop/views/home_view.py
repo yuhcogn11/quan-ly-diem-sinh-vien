@@ -14,6 +14,7 @@ from views.account_management_view import AccountManagementView
 from views.grade_entry_view import GradeEntryView
 from views.grade_history_view import GradeHistoryView
 from views.student_grades_view import StudentGradesView
+from views.statistics_view import StatisticsView
 
 
 class HomeView(tk.Frame):
@@ -84,9 +85,8 @@ class HomeView(tk.Frame):
             fg="white",
         ).pack(side="right", padx=25)
 
-        menu = tk.Frame(self, bg="white", height=48)
+        menu = tk.Frame(self, bg="white")
         menu.pack(fill="x")
-        menu.pack_propagate(False)
 
         if self.role == "admin":
             items = [
@@ -103,6 +103,7 @@ class HomeView(tk.Frame):
                 ("Nhập điểm", self.show_grade_entry),
                 ("Lịch sử điểm", self.show_grade_history),
                 ("Tra cứu điểm SV", self.show_student_grades),
+                ("Thống kê & Báo cáo", self.show_statistics),
             ]
         elif self.role == "giang_vien":
             items = [
@@ -111,25 +112,13 @@ class HomeView(tk.Frame):
                 ("Nhập điểm", self.show_grade_entry),
                 ("Lịch sử điểm", self.show_grade_history),
                 ("Tra cứu điểm SV", self.show_student_grades),
+                ("Thống kê & Báo cáo", self.show_statistics),
             ]
         else:
             items = [
                 ("Trang chủ", self.show_home),
                 ("Xem điểm cá nhân", self.show_student_grades),
             ]
-
-        for label, command in items:
-            tk.Button(
-                menu,
-                text=label,
-                font=("Segoe UI", 9),
-                bg="white",
-                fg="#26364A",
-                activebackground="#EAF2FA",
-                relief="flat",
-                cursor="hand2",
-                command=command,
-            ).pack(side="left", padx=2, pady=5)
 
         tk.Button(
             menu,
@@ -140,11 +129,51 @@ class HomeView(tk.Frame):
             relief="flat",
             cursor="hand2",
             command=self.logout,
-        ).pack(side="right", padx=12, pady=5)
+        ).pack(side="right", anchor="n", padx=12, pady=5)
+
+        # Vùng chứa các nút menu: tự xuống dòng khi cửa sổ không đủ rộng
+        # (menu Admin có nhiều mục, nếu xếp một hàng sẽ bị khuất ở cửa sổ 1200px)
+        self.menu_area = tk.Frame(menu, bg="white", height=48)
+        self.menu_area.pack(side="left", fill="x", expand=True)
+        self.menu_buttons = []
+        for label, command in items:
+            button = tk.Button(
+                self.menu_area,
+                text=label,
+                font=("Segoe UI", 9),
+                bg="white",
+                fg="#26364A",
+                activebackground="#EAF2FA",
+                relief="flat",
+                cursor="hand2",
+                command=command,
+            )
+            self.menu_buttons.append(button)
+        self.menu_area.bind("<Configure>", self._reflow_menu)
 
         self.content = tk.Frame(self, bg="#F3F6FC")
         self.content.pack(fill="both", expand=True)
         self.show_home()
+
+    def _reflow_menu(self, event=None):
+        """Xếp các nút menu thành nhiều hàng nếu một hàng không đủ chỗ."""
+        width = self.menu_area.winfo_width()
+        if width <= 1:
+            return
+        x, y, row_height = 0, 5, 0
+        for button in self.menu_buttons:
+            w = button.winfo_reqwidth()
+            h = button.winfo_reqheight()
+            if x > 0 and x + w > width:
+                x = 0
+                y += row_height + 2
+                row_height = 0
+            button.place(x=x + 2, y=y)
+            x += w + 4
+            row_height = max(row_height, h)
+        new_height = y + row_height + 5
+        if int(self.menu_area.cget("height")) != new_height:
+            self.menu_area.configure(height=new_height)
 
     def clear_content(self):
         for widget in self.content.winfo_children():
@@ -258,6 +287,16 @@ class HomeView(tk.Frame):
             return
         self.clear_content()
         StudentGradesView(self.content, role=self.role).pack(fill="both", expand=True)
+
+    def show_statistics(self):
+        if self.role not in ("admin", "giang_vien"):
+            messagebox.showwarning(
+                "Không có quyền truy cập",
+                "Chỉ quản trị viên và giảng viên mới được xem thống kê điểm."
+            )
+            return
+        self.clear_content()
+        StatisticsView(self.content, role=self.role).pack(fill="both", expand=True)
 
     def logout(self):
         if messagebox.askyesno("Xác nhận", "Bạn có muốn đăng xuất không?"):

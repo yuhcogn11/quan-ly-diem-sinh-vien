@@ -3,6 +3,8 @@ from tkinter import messagebox, ttk
 
 from api_client import ApiError, api
 from grade_utils import format_score, normalize_weights
+import report_utils
+from views.export_helper import save_and_open
 
 
 class StudentGradesView(tk.Frame):
@@ -45,6 +47,9 @@ class StudentGradesView(tk.Frame):
 
         ttk.Button(header, text="Làm mới", command=self.load_my_grades).pack(
             side="right", ipadx=10, ipady=3
+        )
+        ttk.Button(header, text="Xuất phiếu điểm PDF", command=self.export_transcript_pdf).pack(
+            side="right", padx=(0, 6), ipadx=10, ipady=3
         )
 
         # Thanh chọn sinh viên (chỉ hiển thị cho Admin / Giảng viên) + lọc học kỳ
@@ -406,4 +411,36 @@ class StudentGradesView(tk.Frame):
 
         self.status.config(
             text=f"Đang hiển thị {shown}/{len(self.all_rows)} học phần của sinh viên {self.student_info.get('ma_sv', '')}."
+        )
+
+    def _rows_for_semester(self):
+        """Các học phần thuộc học kỳ đang lọc (phiếu điểm in theo học kỳ, không theo ô tìm môn)."""
+        hk_sel = self.semester_var.get().strip()
+        if not hk_sel or hk_sel == "Tất cả học kỳ":
+            return list(self.all_rows), ""
+        ma_hk = hk_sel.split(" - ", 1)[0].strip().upper()
+        rows = [r for r in self.all_rows if str(r.get("ma_hoc_ky", "")).upper() == ma_hk]
+        return rows, hk_sel.split(" - ", 1)[-1]
+
+    def export_transcript_pdf(self):
+        """Xuất phiếu điểm cá nhân ra PDF (TV4). Sinh viên chỉ xuất được phiếu của chính mình vì API chỉ trả điểm của mình."""
+        if not self.student_info:
+            messagebox.showinfo("Chưa có dữ liệu", "Hãy tải bảng điểm sinh viên trước khi xuất phiếu điểm.", parent=self)
+            return
+        rows, semester_name = self._rows_for_semester()
+        if semester_name:
+            summary = report_utils.compute_student_summary(rows)
+            scope = f"{semester_name}"
+        else:
+            summary = self.summary_info
+            scope = "Toàn khóa học"
+        sv = dict(self.student_info)
+        ma_sv = sv.get("ma_sv", "")
+        name = f"PhieuDiem_{ma_sv}" + (f"_{self.semester_var.get().split(' - ', 1)[0]}" if semester_name else "")
+        save_and_open(
+            self,
+            "pdf",
+            name,
+            lambda path: report_utils.export_phieu_diem_pdf(path, sv, summary, rows, scope_text=scope),
+            title="Lưu phiếu điểm PDF",
         )
