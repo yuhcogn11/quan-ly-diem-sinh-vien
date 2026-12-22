@@ -183,6 +183,8 @@ Bấm "Kiểm tra kết nối server": thông báo "Kết nối server thành c�
 
 **Làm giao diện khi API chưa xong**: đặt `USE_FAKE_DATA = True` trong `desktop/config.py`; khi đó đăng nhập bằng tên bất kỳ là vào được với quyền admin.
 
+**Đóng gói bộ cài `setup.exe` (Phần 8 - TV4)**: cài đặt [Inno Setup 6](https://jrsoftware.org/isdl.php), sau đó nhấp đúp chạy `build_installer.bat` ở thư mục gốc. Script tự động chạy `PyInstaller` (nhúng sẵn font tiếng Việt cho PDF vào `dist/QuanLyDiemSinhVien/`) và gọi Inno Setup xuất ra bộ cài đặt tại `installer/Output/setup.exe`.
+
 ---
 
 ## 4. Làm việc nhóm với Git
@@ -271,10 +273,13 @@ quan-ly-diem-sinh-vien/
 │   ├── api_client.py        mọi màn hình gọi API qua file này
 │   ├── config.py            địa chỉ server, chế độ dữ liệu giả
 │   └── views/               mỗi màn hình một file
-├── docs/                    tài liệu hướng dẫn từng phần, ảnh chụp trong docs/anh/
-├── database.sql             tạo CSDL qldiem
+├── installer/               kịch bản Inno Setup (setup.iss) và cấu hình server_config.ini
+├── docs/                    tài liệu hướng dẫn Phần 1–8, ảnh chụp trong docs/anh/
+├── database.sql             tạo CSDL qldiem và dữ liệu mẫu
 ├── .env.example             mẫu file cấu hình riêng của từng máy
 ├── requirements.txt         thư viện Python
+├── QuanLyDiemSinhVien.spec  cấu hình PyInstaller đóng gói bản .exe (nhúng font tiếng Việt)
+├── build_installer.bat      tự động đóng gói .exe và tạo bộ cài installer/Output/setup.exe
 └── start_server.bat         chạy server trên Windows
 ```
 
